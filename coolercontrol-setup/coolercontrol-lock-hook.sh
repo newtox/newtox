@@ -17,6 +17,7 @@ activate "$MODE_NORMAL"
 gdbus monitor -y -d org.freedesktop.login1 | while read -r line; do
     if echo "$line" | grep -q "LockedHint': <true>"; then
         activate "$MODE_LOCKED"
+        sudo -n /usr/local/bin/hdd-standby
     elif echo "$line" | grep -q "LockedHint': <false>"; then
         activate "$MODE_NORMAL"
     fi

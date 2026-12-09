@@ -1,0 +1,6 @@
+#!/bin/bash
+
+for disk in /dev/disk/by-id/ata-ST3000DM008-2DM166_*; do
+    [[ -e "$disk" && "$disk" != *-part* ]] || continue
+    /usr/bin/hdparm -y "$disk" > /dev/null
+done

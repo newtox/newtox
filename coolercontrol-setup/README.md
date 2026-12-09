@@ -1,7 +1,8 @@
 # CoolerControl Setup Scripts
 
 Personal automation for CoolerControl on Linux (Nobara/Fedora, KDE Plasma Wayland):
-fans switch to a separate mode automatically on screen lock and back on unlock.
+fans switch to a separate mode automatically on screen lock and back on unlock,
+and the HDD is put into standby on lock to stop its 7200 rpm hum.
 Companion to [`openrgb-setup`](../openrgb-setup).
 
 ## Files
@@ -10,6 +11,8 @@ Companion to [`openrgb-setup`](../openrgb-setup).
 |---|---|
 | `coolercontrol-lock-hook.sh` | Listens for screen lock/unlock via D-Bus and activates a CoolerControl mode through the daemon's REST API |
 | `coolercontrol-lock-hook.desktop` | Autostart entry for the lock-hook script |
+| `hdd-standby` | Puts the Seagate ST3000DM008 HDD into standby (`hdparm -y`), found by its `/dev/disk/by-id` name so it doesn't depend on `sda` staying `sda` |
+| `hdd-standby.sudoers` | Lets the lock hook run `hdd-standby` as root without a password, with no arguments allowed |
 
 ## Runtime layout
 
@@ -68,9 +71,19 @@ must be updated in the script after recreating the modes.
    cp coolercontrol-lock-hook.desktop ~/.config/autostart/
 ```
 
-6. Log out and back in, then verify: locking the screen (Win+L) switches to
-   `Aus`, unlocking switches back to `Normal`. The active mode is shown in the
-   CoolerControl header.
+6. **Install the HDD standby helper.** It must be owned by root and not
+   writable by the user, since it runs as root via sudo:
+```bash
+   sudo dnf install hdparm
+   sudo install -m 755 -o root -g root hdd-standby /usr/local/bin/hdd-standby
+   sudo install -m 440 -o root -g root hdd-standby.sudoers /etc/sudoers.d/hdd-standby
+   sudo visudo -c
+```
+
+7. Log out and back in, then verify: locking the screen (Win+L) switches to
+   `Aus` and the HDD spins down, unlocking switches back to `Normal`. The
+   active mode is shown in the CoolerControl header. Check the HDD state with
+   `sudo hdparm -C /dev/sda` (`standby` = asleep).
 
 ## Notes
 
@@ -84,5 +97,9 @@ must be updated in the script after recreating the modes.
   daemon's API is reachable, so no fixed startup delay is needed.
 - The token is a bearer token with write access to the daemon. Keep it out of
   the repo and revoke it in *Zugriffstoken* if it leaks.
+- The HDD is not spun up again on unlock. It wakes by itself on the next
+  access (takes a few seconds), so it stays quiet as long as nothing touches it.
+  Open files on it (an editor with a project open, a mounted share being
+  indexed) will wake it up again while locked.
 - Fully stopping fans while locked is fine at idle, but background load (renders,
   downloads, updates) will still heat up the system while the fans are off.
