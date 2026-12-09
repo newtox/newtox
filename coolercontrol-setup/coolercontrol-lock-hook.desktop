@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=CoolerControl Lock Hook
+Exec=/home/justin/.local/bin/coolercontrol-lock-hook.sh
+Type=Application
+Terminal=false
+NoDisplay=true
