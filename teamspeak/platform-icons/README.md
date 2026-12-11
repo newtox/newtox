@@ -9,7 +9,9 @@ A Compose/Portainer stack with a ServerQuery bot that gives every client an icon
 3. It checks every client that is online, and from then on every client that joins.
 4. It reads the platform with `clientinfo` (`client_platform`) and sets `i_icon_id` on the client with `clientaddperm`.
 
-When a client joins later from another device, the icon is switched. When the platform has no icon, a platform icon set earlier is removed again. Query clients are ignored. Clients can be ignored by unique ID or by server group.
+When a client joins later from another device, the icon is switched. When the platform has no icon, a platform icon set earlier is removed again.
+
+The icon belongs to the identity, not to the connection. When someone is connected with the same identity from two devices at once, for example PC and phone, both show the icon of the device that joined last. When one of them disconnects, the bot checks the connection that is still online and switches the icon back to its platform. Query clients are ignored. Clients can be ignored by unique ID or by server group.
 
 Clients that already have another icon, for example one you gave them by hand, are left alone. Set `KEEP_CUSTOM=0` to replace those too.
 

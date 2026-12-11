@@ -114,6 +114,7 @@ services:
 
         ICONS = {}
         UNKNOWN = set()
+        ONLINE = {}
 
         ESCAPES = {"s": " ", "p": "|", "/": "/", "\\": "\\", "a": "\a", "b": "\b",
                    "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v"}
@@ -304,6 +305,9 @@ services:
                 return
             uid = info.get("client_unique_identifier", "")
             cldbid = info.get("client_database_id", "")
+            if cldbid:
+                ONLINE.pop(clid, None)
+                ONLINE[clid] = cldbid
             nick = info.get("client_nickname", "?")
             platform = info.get("client_platform", "")
             groups = set(info.get("client_servergroups", "").split(","))
@@ -330,6 +334,7 @@ services:
 
 
         def sync_all(q):
+            ONLINE.clear()
             code, msg, lines = q.cmd("clientlist")
             if code != "0":
                 log("clientlist failed: %s" % msg)
@@ -339,7 +344,21 @@ services:
                     apply(q, record["clid"])
 
 
+        def handle_leave(q, line):
+            for part in line[len("notifyclientleftview"):].split("|"):
+                clid = parse(part).get("clid")
+                cldbid = ONLINE.pop(clid, None) if clid else None
+                if not cldbid:
+                    continue
+                others = [c for c, d in ONLINE.items() if d == cldbid]
+                if others:
+                    apply(q, others[-1])
+
+
         def handle_event(q, line):
+            if line.startswith("notifyclientleftview"):
+                handle_leave(q, line)
+                return
             if not line.startswith("notifycliententerview"):
                 return
             for part in line[len("notifycliententerview"):].split("|"):
