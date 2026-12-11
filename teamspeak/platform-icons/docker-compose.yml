@@ -1,0 +1,407 @@
+# TeamSpeak platform icons bot (Portainer stack)
+#
+# Logs in via ServerQuery, watches client joins and sets the client icon
+# (i_icon_id) of every client to an icon for its platform: Windows, Linux,
+# macOS, Android or iOS. Missing icons are uploaded from ICON_DIR. The bot
+# script is embedded below, so this file can be pasted into Portainer as it is.
+# Reconnects automatically.
+#
+# Set these environment variables in Portainer (Stack -> Environment variables):
+#   TS_PASSWORD    (required) password of the query login
+#   TS_USER        query login name                (default: serveradmin)
+#   TS_HOST        host of the query port          (default: teamspeak6-server)
+#   TS_NETWORK     Docker network of the TeamSpeak container (default: teamspeak-server_default)
+#   TS_PORT        SSH query port                  (default: 10022)
+#   TS_SID         virtual server ID               (default: 1)
+#   TS_NICK        nickname of the bot             (default: Platform-Icons)
+#   TS_CID         channel ID to park the bot in   (default: empty = default channel)
+#   KEEPALIVE      seconds between keep-alives     (default: 60)
+#   FT_HOST        host of the file transfer port  (default: TS_HOST)
+#   ICON_DIR       host folder with windows.png, linux.png, macos.png, android.png, ios.png,
+#                  mounted read-only to /icons    (default: /opt/ts-platform-icons)
+#   ICON_WINDOWS   icon ID already on the server, used instead of windows.png (default: empty)
+#   ICON_LINUX     same for Linux                  (default: empty)
+#   ICON_MACOS     same for macOS                  (default: empty)
+#   ICON_ANDROID   same for Android                (default: empty)
+#   ICON_IOS       same for iOS                    (default: empty)
+#   KEEP_CUSTOM    leave clients alone that already have another icon, 1 or 0 (default: 1)
+#   IGNORE_UIDS    unique IDs that are never changed, comma separated
+#   IGNORE_SGIDS   server group IDs that are never changed, comma separated
+
+services:
+  ts-platform-icons:
+    image: python:3.12-slim
+    container_name: ts-platform-icons
+    restart: unless-stopped
+    networks:
+      - teamspeak
+    volumes:
+      - ${ICON_DIR:-/opt/ts-platform-icons}:/icons:ro
+    environment:
+      PYTHONUNBUFFERED: "1"
+      TS_HOST: ${TS_HOST:-teamspeak6-server}
+      TS_PORT: ${TS_PORT:-10022}
+      TS_USER: ${TS_USER:-serveradmin}
+      TS_PASSWORD: ${TS_PASSWORD:?TS_PASSWORD must be set}
+      TS_SID: ${TS_SID:-1}
+      TS_NICK: ${TS_NICK:-Platform-Icons}
+      TS_CID: ${TS_CID:-}
+      KEEPALIVE: ${KEEPALIVE:-60}
+      FT_HOST: ${FT_HOST:-}
+      ICON_WINDOWS: ${ICON_WINDOWS:-}
+      ICON_LINUX: ${ICON_LINUX:-}
+      ICON_MACOS: ${ICON_MACOS:-}
+      ICON_ANDROID: ${ICON_ANDROID:-}
+      ICON_IOS: ${ICON_IOS:-}
+      KEEP_CUSTOM: ${KEEP_CUSTOM:-1}
+      IGNORE_UIDS: ${IGNORE_UIDS:-}
+      IGNORE_SGIDS: ${IGNORE_SGIDS:-}
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
+    command:
+      - sh
+      - -c
+      - |
+        pip install --no-cache-dir -q paramiko >/dev/null 2>&1
+        cat > /tmp/platform_icons.py <<'PYEOF'
+        import binascii
+        import collections
+        import os
+        import random
+        import socket
+        import sys
+        import time
+
+        import paramiko
+
+
+        def env(name, default=""):
+            return os.environ.get(name) or default
+
+
+        def log(text):
+            print(time.strftime("[%F %T] ") + text, flush=True)
+
+
+        def csv(name, default=""):
+            return [x.strip() for x in env(name, default).split(",") if x.strip()]
+
+
+        HOST = env("TS_HOST", "teamspeak6-server")
+        PORT = int(env("TS_PORT", "10022"))
+        USER = env("TS_USER", "serveradmin")
+        PASSWORD = env("TS_PASSWORD")
+        SID = env("TS_SID", "1")
+        NICK = env("TS_NICK", "Platform-Icons")
+        PARK_CID = env("TS_CID")
+        KEEPALIVE = int(env("KEEPALIVE", "60"))
+        FT_HOST = env("FT_HOST", HOST)
+        ICON_DIR = "/icons"
+        KEEP_CUSTOM = env("KEEP_CUSTOM", "1") != "0"
+        IGNORE_UIDS = set(csv("IGNORE_UIDS"))
+        IGNORE_SGIDS = set(csv("IGNORE_SGIDS"))
+
+        PLATFORMS = [
+            ("windows", ("win",)),
+            ("macos", ("os x", "osx", "mac")),
+            ("android", ("android",)),
+            ("ios", ("ios", "iphone", "ipad")),
+            ("linux", ("linux",)),
+        ]
+
+        ICONS = {}
+        UNKNOWN = set()
+
+        ESCAPES = {"s": " ", "p": "|", "/": "/", "\\": "\\", "a": "\a", "b": "\b",
+                   "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v"}
+
+
+        def unesc(value):
+            out = []
+            i = 0
+            while i < len(value):
+                c = value[i]
+                if c == "\\" and i + 1 < len(value):
+                    out.append(ESCAPES.get(value[i + 1], value[i + 1]))
+                    i += 2
+                else:
+                    out.append(c)
+                    i += 1
+            return "".join(out)
+
+
+        def esc(value):
+            return (value.replace("\\", "\\\\").replace("/", "\\/").replace(" ", "\\s")
+                    .replace("|", "\\p").replace("\n", "\\n"))
+
+
+        def parse(line):
+            result = {}
+            for part in line.split(" "):
+                if "=" in part:
+                    key, value = part.split("=", 1)
+                    result[key] = unesc(value)
+                elif part:
+                    result[part] = ""
+            return result
+
+
+        def records(lines):
+            return [parse(part) for line in lines for part in line.split("|")]
+
+
+        class Query:
+            def __init__(self):
+                self.client = None
+                self.chan = None
+                self.buf = ""
+                self.pending = collections.deque()
+
+            def open(self):
+                self.client = paramiko.SSHClient()
+                self.client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                self.client.connect(HOST, port=PORT, username=USER, password=PASSWORD,
+                                    look_for_keys=False, allow_agent=False,
+                                    timeout=15, banner_timeout=15, auth_timeout=15)
+                self.chan = self.client.get_transport().open_session()
+                self.chan.invoke_shell()
+                self.chan.settimeout(1.0)
+                while self.read_line(2) is not None:
+                    pass
+
+            def close(self):
+                try:
+                    if self.client:
+                        self.client.close()
+                except Exception:
+                    pass
+
+            def read_line(self, timeout):
+                deadline = time.time() + timeout
+                while True:
+                    if "\n" in self.buf:
+                        line, self.buf = self.buf.split("\n", 1)
+                        return line.strip("\r ")
+                    if time.time() >= deadline:
+                        return None
+                    try:
+                        data = self.chan.recv(4096)
+                    except socket.timeout:
+                        continue
+                    if not data:
+                        raise ConnectionError("connection closed")
+                    self.buf += data.decode("utf-8", "replace")
+
+            def cmd(self, text):
+                self.chan.send(text + "\n")
+                lines = []
+                while True:
+                    line = self.read_line(15)
+                    if line is None:
+                        raise TimeoutError("no answer to: " + text.split(" ")[0])
+                    if line.startswith("notify"):
+                        self.pending.append(line)
+                        continue
+                    if line.startswith("error "):
+                        fields = parse(line[6:])
+                        return fields.get("id", "-1"), fields.get("msg", ""), lines
+                    if line:
+                        lines.append(line)
+
+
+        def unsigned(value):
+            return int(value) & 0xFFFFFFFF
+
+
+        def signed(value):
+            value = unsigned(value)
+            return value - 0x100000000 if value >= 0x80000000 else value
+
+
+        def send(q, text):
+            code, msg, _ = q.cmd(text)
+            if code != "0":
+                log("%s failed: %s" % (text.split(" ")[0], msg))
+            return code == "0"
+
+
+        def upload(q, icon, data):
+            name = "/icon_%d" % icon
+            code, _, _ = q.cmd("ftgetfileinfo cid=0 cpw= name=%s" % esc(name))
+            if code == "0":
+                return True
+            code, msg, lines = q.cmd(
+                "ftinitupload clientftfid=%d name=%s cid=0 cpw= size=%d overwrite=1 resume=0"
+                % (random.randint(1, 65535), esc(name), len(data)))
+            info = records(lines)[0] if lines else {}
+            if code != "0" or "ftkey" not in info:
+                log("upload of %s failed: %s" % (name, info.get("msg") or msg))
+                return False
+            port = int(info.get("port", "30033"))
+            with socket.create_connection((FT_HOST, port), timeout=15) as conn:
+                conn.sendall(info["ftkey"].encode("ascii"))
+                conn.sendall(data)
+                conn.shutdown(socket.SHUT_WR)
+                try:
+                    while conn.recv(1024):
+                        pass
+                except socket.timeout:
+                    pass
+            log("uploaded %s" % name)
+            return True
+
+
+        def load_icons(q):
+            ICONS.clear()
+            for key, _ in PLATFORMS:
+                manual = env("ICON_" + key.upper())
+                if manual:
+                    ICONS[key] = unsigned(manual)
+                    continue
+                path = os.path.join(ICON_DIR, key + ".png")
+                if not os.path.isfile(path):
+                    continue
+                with open(path, "rb") as handle:
+                    data = handle.read()
+                icon = binascii.crc32(data) & 0xFFFFFFFF
+                try:
+                    if upload(q, icon, data):
+                        ICONS[key] = icon
+                except OSError as exc:
+                    log("upload of %s.png failed: %s" % (key, exc))
+            if not ICONS:
+                raise RuntimeError("no icons, put PNG files into ICON_DIR or set ICON_<PLATFORM>")
+            log("icons: " + ", ".join("%s=%d" % item for item in sorted(ICONS.items())))
+
+
+        def detect(platform):
+            low = platform.lower()
+            for key, words in PLATFORMS:
+                if any(word in low for word in words):
+                    return key
+            return None
+
+
+        def current_icon(q, cldbid):
+            code, _, lines = q.cmd("clientpermlist cldbid=%s -permsid" % cldbid)
+            if code != "0":
+                return 0
+            for record in records(lines):
+                if record.get("permsid") == "i_icon_id":
+                    return unsigned(record.get("permvalue", "0"))
+            return 0
+
+
+        def apply(q, clid):
+            code, _, lines = q.cmd("clientinfo clid=%s" % clid)
+            if code != "0" or not lines:
+                return
+            info = parse(lines[0])
+            if info.get("client_type", "0") != "0":
+                return
+            uid = info.get("client_unique_identifier", "")
+            cldbid = info.get("client_database_id", "")
+            nick = info.get("client_nickname", "?")
+            platform = info.get("client_platform", "")
+            groups = set(info.get("client_servergroups", "").split(","))
+            if not cldbid or not platform or uid in IGNORE_UIDS or groups & IGNORE_SGIDS:
+                return
+            key = detect(platform)
+            if key is None and platform not in UNKNOWN:
+                UNKNOWN.add(platform)
+                log("unknown platform: %s (%s)" % (platform, nick))
+            target = ICONS.get(key, 0) if key else 0
+            current = current_icon(q, cldbid)
+            ours = set(ICONS.values())
+            if current == target:
+                return
+            if current and current not in ours and KEEP_CUSTOM:
+                return
+            if target:
+                if send(q, "clientaddperm cldbid=%s permsid=i_icon_id permvalue=%d permskip=0"
+                        % (cldbid, signed(target))):
+                    log("%s: %s -> %s" % (nick, platform, key))
+            elif current in ours:
+                if send(q, "clientdelperm cldbid=%s permsid=i_icon_id" % cldbid):
+                    log("%s: %s -> no icon" % (nick, platform))
+
+
+        def sync_all(q):
+            code, msg, lines = q.cmd("clientlist")
+            if code != "0":
+                log("clientlist failed: %s" % msg)
+                return
+            for record in records(lines):
+                if record.get("client_type", "0") == "0" and record.get("clid"):
+                    apply(q, record["clid"])
+
+
+        def handle_event(q, line):
+            if not line.startswith("notifycliententerview"):
+                return
+            for part in line[len("notifycliententerview"):].split("|"):
+                record = parse(part)
+                if record.get("reasonid", "0") != "0" or record.get("client_type", "0") != "0":
+                    continue
+                if record.get("clid"):
+                    apply(q, record["clid"])
+
+
+        def run():
+            q = Query()
+            try:
+                q.open()
+                code, msg, _ = q.cmd("use sid=%s" % SID)
+                if code != "0":
+                    raise RuntimeError("use failed: " + msg)
+                q.cmd("clientupdate client_nickname=%s" % esc(NICK))
+                code, msg, _ = q.cmd("servernotifyregister event=server")
+                if code != "0":
+                    raise RuntimeError("register failed: " + msg)
+                _, _, lines = q.cmd("whoami")
+                me = parse(lines[0]).get("client_id") if lines else None
+                if PARK_CID and me:
+                    q.cmd("clientmove clid=%s cid=%s" % (me, PARK_CID))
+                load_icons(q)
+                sync_all(q)
+                log("connected, keep custom icons: %s" % ("yes" if KEEP_CUSTOM else "no"))
+                last = time.time()
+                while True:
+                    if q.pending:
+                        line = q.pending.popleft()
+                    else:
+                        line = q.read_line(1)
+                        if line is None:
+                            if time.time() - last >= KEEPALIVE:
+                                q.cmd("whoami")
+                                last = time.time()
+                            continue
+                    handle_event(q, line)
+            finally:
+                q.close()
+
+
+        def main():
+            if not PASSWORD:
+                log("TS_PASSWORD is not set")
+                sys.exit(1)
+            while True:
+                try:
+                    run()
+                except Exception as exc:
+                    log("session ended: %s" % exc)
+                time.sleep(30)
+
+
+        if __name__ == "__main__":
+            main()
+        PYEOF
+        exec python /tmp/platform_icons.py
+
+networks:
+  teamspeak:
+    name: ${TS_NETWORK:-teamspeak-server_default}
+    external: true
