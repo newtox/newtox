@@ -25,8 +25,8 @@
 #   KICK_MESSAGE     reason for kick                 (default: built-in text)
 #   BAN_SECONDS      duration of a ban in seconds    (default: 60)
 #   ACTION_DELAY     seconds between message/poke and kick/ban (default: 3)
-#   GROUP_SGID       server group ID given by the group action (default: empty)
-#   GROUP_REMOVE     remove that group again on a later clean join, 1 or 0 (default: 1)
+#   GROUP_SGID       server group IDs given by the group action, comma separated (default: empty)
+#   GROUP_REMOVE     remove those groups again on a later clean join, 1 or 0 (default: 1)
 #   MOVE_CID         target channel ID for move      (default: empty)
 #   WHITELIST_UIDS   unique IDs that are never checked, comma separated
 #   WHITELIST_SGIDS  server group IDs that are never checked, comma separated
@@ -125,7 +125,7 @@ services:
         if BAN_SECONDS <= 0:
             BAN_SECONDS = 60
         ACTION_DELAY = float(env("ACTION_DELAY", "3"))
-        GROUP_SGID = env("GROUP_SGID")
+        GROUP_SGIDS = csv("GROUP_SGID")
         GROUP_REMOVE = env("GROUP_REMOVE", "1") != "0"
         MOVE_CID = env("MOVE_CID")
         WL_UIDS = set(csv("WHITELIST_UIDS"))
@@ -295,8 +295,10 @@ services:
                     send(q, "clientmove clid=%s cid=%s" % (clid, MOVE_CID))
                 elif action == "kick":
                     send(q, "clientkick clid=%s reasonid=5 reasonmsg=%s" % (clid, esc(KICK_MESSAGE)))
-                elif action == "group" and GROUP_SGID and cldbid and GROUP_SGID not in groups:
-                    send(q, "servergroupaddclient sgid=%s cldbid=%s" % (GROUP_SGID, cldbid))
+                elif action == "group" and cldbid:
+                    for sgid in GROUP_SGIDS:
+                        if sgid not in groups:
+                            send(q, "servergroupaddclient sgid=%s cldbid=%s" % (sgid, cldbid))
                 elif action == "ban":
                     send(q, "banclient clid=%s time=%s banreason=%s" % (clid, BAN_SECONDS, esc(reason)))
 
@@ -324,8 +326,10 @@ services:
                 log("lookup failed for %s: %s" % (nick, exc))
                 return
             if not flagged:
-                if GROUP_SGID and GROUP_REMOVE and GROUP_SGID in groups and cldbid:
-                    send(q, "servergroupdelclient sgid=%s cldbid=%s" % (GROUP_SGID, cldbid))
+                if GROUP_REMOVE and cldbid:
+                    for sgid in GROUP_SGIDS:
+                        if sgid in groups:
+                            send(q, "servergroupdelclient sgid=%s cldbid=%s" % (sgid, cldbid))
                 return
             log("VPN/proxy: %s (%s) %s %s" % (nick, uid, ip, detail))
             act(q, clid, detail, cldbid, groups)

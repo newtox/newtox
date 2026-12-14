@@ -61,8 +61,8 @@ or grant the missing permissions to a group. The bot needs to register for serve
 | `KICK_MESSAGE` | built-in text | reason for `kick` |
 | `BAN_SECONDS` | `60` | duration of a `ban` in seconds, values of 0 or less fall back to 60 |
 | `ACTION_DELAY` | `3` | seconds to wait between `message`/`poke` and `kick`/`ban`, so the client can read the message |
-| `GROUP_SGID` | empty | ID of the server group that the `group` action assigns |
-| `GROUP_REMOVE` | `1` | remove `GROUP_SGID` again when the client joins later without VPN, `0` keeps it |
+| `GROUP_SGID` | empty | IDs of the server groups that the `group` action assigns, comma separated |
+| `GROUP_REMOVE` | `1` | remove the `GROUP_SGID` groups again when the client joins later without VPN, `0` keeps them |
 | `MOVE_CID` | empty | target channel ID for `move` |
 | `WHITELIST_UIDS` | empty | comma separated unique IDs that are never checked |
 | `WHITELIST_SGIDS` | empty | comma separated server group IDs that are never checked |
@@ -81,7 +81,7 @@ Do not commit the database to a repository, the MaxMind license does not allow r
 
 ## Group action
 
-`group` adds the client to the server group `GROUP_SGID`, for example a group called VPN. What the group does is defined by its permissions, for example restricted rights or the right to join only a waiting room channel. The group stays in the database and is applied again on every join of a flagged client. With `GROUP_REMOVE=1` the bot removes it again as soon as the client joins without VPN. Clients that already have the group are skipped. The query login needs the right to add members to that group (`i_group_member_add_power` at least as high as the group's required add power, and the same for removing).
+`group` adds the client to the server groups in `GROUP_SGID`, for example a group called VPN. Several groups can be given comma separated, e.g. `GROUP_SGID=12,15`. What the groups do is defined by its permissions, for example restricted rights or the right to join only a waiting room channel. The groups stay in the database and are applied again on every join of a flagged client. With `GROUP_REMOVE=1` the bot removes them again as soon as the client joins without VPN. Groups the client already has are skipped. The query login needs the right to add members to those groups (`i_group_member_add_power` at least as high as each group's required add power, and the same for removing).
 
 Example: `ACTION=message,group,move` with `GROUP_SGID=<VPN group ID>` and `MOVE_CID=<waiting room channel ID>`.
 
