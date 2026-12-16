@@ -18,6 +18,7 @@ turn_orange() {
     ~/.local/bin/OpenRGB.AppImage --device "Razer Huntsman V2" --mode static --color $ORANGE
 }
 
+# Gives the autostarted OpenRGB time to bring up its SDK server after login.
 sleep 10
 turn_orange
 
