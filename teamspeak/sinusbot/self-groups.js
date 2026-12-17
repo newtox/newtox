@@ -2,7 +2,7 @@ registerPlugin({
     name: 'Self Groups',
     version: '1.3.0',
     description: 'Lets clients join and leave whitelisted server groups by private message, in English or German, e.g. !group cs2 or !gruppe cs2.',
-    author: 'newtox <futzy261@gmail.com>',
+    author: 'newtox <justin.lys26@gmail.com>',
     backends: ['ts3'],
     engine: '>= 1.0.0',
     vars: [
