@@ -52,6 +52,7 @@ cd "$folder" || handle_error "Failed to change directory to $folder"
 read -p "Enter repository name (or press Enter to use folder name): " repo_name
 repo_name=${repo_name:-$(basename "$folder")}
 
+# Creates the repository on GitHub through the API and prints its link, or GitHub's error message.
 create_repo() {
     echo "Creating repository $repo_name on GitHub..."
     local curl_response=$(curl -X POST \

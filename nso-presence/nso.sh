@@ -1,3 +1,5 @@
+# Starts the Nintendo Switch Online presence for Discord in the background, unless it's already running,
+# and shows the end of the log if it doesn't come up.
 nso() {
   if pgrep -f "nxapi nso presence" >/dev/null; then
     echo "Nintendo Switch Online Presence is already running."

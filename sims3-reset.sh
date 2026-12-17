@@ -85,6 +85,7 @@ done
 [[ "$PREFIX" == *"/steamapps/compatdata/$APPID" ]] || { err "Prefix path looks wrong: $PREFIX"; exit 1; }
 
 # ===== Steps =====
+# Copies the whole EA documents folder (saves, Sims, settings, mods) into the backup folder.
 do_backup() {
     [[ -d "$EA_DOCS" ]] || { info "No user folder in prefix, nothing to back up"; return 0; }
     BACKUP="$BACKUP_ROOT/Sims3_Backup_$(date +%Y-%m-%d_%H-%M-%S)"
@@ -93,6 +94,8 @@ do_backup() {
     ok "Backed up"
 }
 
+# Restores a backup into the fresh game folder: saved Sims, settings, the chosen game folders
+# and optionally the mods. Clears the caches afterwards, so the game rebuilds them.
 do_restore() {   # do_restore BACKUP_DIR
     local from="$1" S3
 
@@ -148,6 +151,8 @@ do_restore() {   # do_restore BACKUP_DIR
     ok "Caches cleared"
 }
 
+# Resets Sims 3 completely: stops Steam and Wine, makes a backup, deletes the Proton prefix,
+# lets Steam validate and the game run once to create a fresh folder, then restores the backup.
 full_reset() {
     echo "Sims 3 full reset"
     echo "  Prefix:      $PREFIX"

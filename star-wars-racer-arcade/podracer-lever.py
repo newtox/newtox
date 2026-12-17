@@ -21,6 +21,7 @@ PASS_BUTTONS = [
 
 
 def find_device(path):
+    """Opens the given input device, or the first Stadia controller it finds. Exits if there is none."""
     if path:
         return evdev.InputDevice(path)
     for p in evdev.list_devices():
@@ -31,6 +32,7 @@ def find_device(path):
 
 
 def make_virtual_pad():
+    """Creates a virtual Xbox 360 pad, the controller the emulator expects."""
     stick = AbsInfo(value=0, min=-32768, max=32767, fuzz=16, flat=128, resolution=0)
     trig = AbsInfo(value=0, min=0, max=255, fuzz=0, flat=0, resolution=0)
     hat = AbsInfo(value=0, min=-1, max=1, fuzz=0, flat=0, resolution=0)
@@ -54,6 +56,7 @@ def make_virtual_pad():
 
 
 def debug(dev):
+    """Prints the controller's axes and every button and axis event, to find the right codes."""
     print(dev.path, dev.name)
     for code, info in dev.capabilities().get(e.EV_ABS, []):
         print(e.ABS.get(code, code), info)
@@ -79,6 +82,7 @@ class Hebel:
         self.brake_out = None
 
     def norm(self, code, value):
+        """Scales a raw axis value to -1 (top) to 1 (bottom)."""
         lo, hi = self.ranges.get(code, (-32768, 32767))
         if hi == lo:
             return 0.0
@@ -86,12 +90,16 @@ class Hebel:
 
     @staticmethod
     def thrust(v):
+        """Turns a stick position into thrust from 0 to 1: only pushing up counts, with a small deadzone."""
         f = max(0.0, -v)
         if f < THRUST_DEADZONE:
             return 0.0
         return min(1.0, (f - THRUST_DEADZONE) / (1.0 - THRUST_DEADZONE))
 
     def update_levers(self):
+        """Steers with the difference between the two thrust levers, like in the arcade cabinet,
+        and brakes automatically when both are pulled back far enough.
+        """
         tl = self.thrust(self.axes[self.left_y])
         tr = self.thrust(self.axes[self.right_y])
         steer = max(-1.0, min(1.0, (tl - tr) * STEER_GAIN))
@@ -102,12 +110,16 @@ class Hebel:
         self.update_brake()
 
     def update_brake(self):
+        """Presses or releases the brake button. It's pressed while the real brake button or the auto brake is on."""
         pressed = self.phys_brake or bool(self.auto_brake)
         if pressed != self.brake_out:
             self.brake_out = pressed
             self.ui.write(e.EV_KEY, BRAKE_BUTTON, 1 if pressed else 0)
 
     def handle(self, ev):
+        """Translates one controller event to the virtual pad: buttons and triggers are passed on,
+        the sticks become levers.
+        """
         if ev.type == e.EV_KEY and ev.code in PASS_BUTTONS:
             if ev.code == BRAKE_BUTTON:
                 self.phys_brake = ev.value != 0

@@ -5,6 +5,8 @@ TOKEN_FILE="$HOME/.config/coolercontrol-token"
 MODE_NORMAL="099397ff-8631-4466-a0c0-930927d48d19"
 MODE_LOCKED="3f8af818-a03f-4682-8976-073582f48f6f"
 
+# Switches CoolerControl to the given mode. Retries for about 30 seconds,
+# because the daemon may not be up yet right after login.
 activate() {
     curl -sf -X POST \
         --retry 15 --retry-connrefused --retry-delay 2 \

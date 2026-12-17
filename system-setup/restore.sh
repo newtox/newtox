@@ -19,6 +19,7 @@ if [[ ! -d "$B" ]]; then
     exit 1
 fi
 
+# Adds the package repositories from the backup that are missing on this system.
 restore_repos() {
     local missing=()
     for f in "$B"/repos/*.repo; do
@@ -44,6 +45,8 @@ restore_dnf() {
     fi
 }
 
+# Installs the Flatpak apps from the backup, each from the remote it came from,
+# and lists the ones that failed.
 restore_flatpak() {
     [[ -s "$B/flatpaks.txt" ]] || return 0
     command -v flatpak >/dev/null || { say "flatpak not installed, skipping."; return; }
@@ -96,6 +99,7 @@ restore_icons() {
     fi
 }
 
+# Applies the saved color scheme, cursor and icon theme in KDE Plasma.
 restore_look() {
     [[ -s "$B/kde-look.txt" ]] || return 0
     local scheme="" icons="" cursor=""
@@ -119,6 +123,7 @@ restore_look() {
     fi
 }
 
+# Installs OpenRGB's udev rules, so it can access the RGB devices without root.
 restore_openrgb() {
     if ask "Set up OpenRGB udev rules (needs sudo)?"; then
         local tmp

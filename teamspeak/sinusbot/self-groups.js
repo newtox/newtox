@@ -65,6 +65,7 @@ registerPlugin({
         return group ? group.name() : 'Group ' + entry.groupId;
     }
 
+    /** The word users type to join the group: the configured keyword, otherwise the group name in lowercase. */
     function keywordOf(entry) {
         return entry.keyword || groupName(entry).toLowerCase();
     }
@@ -73,10 +74,12 @@ registerPlugin({
         return client.getServerGroups().some(group => String(group.id()) === groupId);
     }
 
+    /** Whether the user may join the group: no required groups are set, or they have one of them. */
     function mayUse(client, entry) {
         return entry.requiredGroups.length === 0 || entry.requiredGroups.some(id => hasGroup(client, id));
     }
 
+    /** The bot's command prefix, ! if none is set. */
     function prefix() {
         return engine.getCommandPrefix() || '!';
     }
@@ -114,6 +117,7 @@ registerPlugin({
         }
     };
 
+    /** Sends the user the groups they may join or are already in, with a check mark on their current ones. */
     function list(client, t) {
         const usable = allowed.filter(entry => mayUse(client, entry) || hasGroup(client, entry.groupId));
         if (usable.length === 0) {
@@ -128,6 +132,10 @@ registerPlugin({
         client.chat([t.listTitle()].concat(lines, [t.listHint(prefix())]).join('\n'));
     }
 
+    /**
+     * Checks a moment later whether the group change really happened and tells the user.
+     * If it didn't, the log hints at the bot's missing permission.
+     */
     function confirm(client, entry, shouldHave, done, t) {
         const uid = client.uid();
         const nick = client.name();
@@ -145,6 +153,7 @@ registerPlugin({
         }, CONFIRM_MS);
     }
 
+    /** Adds the user to the group or takes them out, depending on whether they're already in it. */
     function toggle(client, keyword, t) {
         const entry = allowed.find(e => keywordOf(e) === keyword);
         if (!entry) {
