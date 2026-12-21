@@ -2,8 +2,8 @@
 
 CC="http://127.0.0.1:11987"
 TOKEN_FILE="$HOME/.config/coolercontrol-token"
-MODE_NORMAL="099397ff-8631-4466-a0c0-930927d48d19"
-MODE_LOCKED="3f8af818-a03f-4682-8976-073582f48f6f"
+MODE_NORMAL="67d7580a-5998-46fe-97b5-6f8a56c29bc7"
+MODE_LOCKED="32e1fd52-0001-40a2-bd2a-a00d44642935"
 
 # Switches CoolerControl to the given mode. Retries for about 30 seconds,
 # because the daemon may not be up yet right after login.
