@@ -1,0 +1,134 @@
+{
+  "profiles": [
+    {
+      "uid": "0",
+      "name": "Unmanaged",
+      "function_uid": "0",
+      "p_type": "Default"
+    },
+    {
+      "uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95",
+      "name": "Aus",
+      "function_uid": "0",
+      "p_type": "Fixed",
+      "speed_fixed": 0
+    },
+    {
+      "uid": "3e723d0f-b932-4b02-9db6-b1124707ae87",
+      "name": "Standard",
+      "function_uid": "0",
+      "p_type": "Mix",
+      "member_profile_uids": [
+        "8a11e450-a2e0-4957-a11d-2a5d63780dd9",
+        "5756803d-7771-467a-9e2e-60f5033d77b7"
+      ],
+      "mix_function_type": "Max"
+    },
+    {
+      "uid": "768b1814-1d27-4ff1-8374-ae6a649ec038",
+      "name": "Maximal",
+      "function_uid": "0",
+      "p_type": "Fixed",
+      "speed_fixed": 100
+    },
+    {
+      "uid": "8a11e450-a2e0-4957-a11d-2a5d63780dd9",
+      "name": "GPU",
+      "function_uid": "83574e84-059d-48dc-854b-0f18c18c642c",
+      "p_type": "Graph",
+      "speed_profile": [
+        [
+          0.0,
+          25
+        ],
+        [
+          45.0,
+          25
+        ],
+        [
+          60.0,
+          30
+        ],
+        [
+          70.0,
+          40
+        ],
+        [
+          78.0,
+          55
+        ],
+        [
+          85.0,
+          75
+        ],
+        [
+          90.0,
+          100
+        ],
+        [
+          100.0,
+          100
+        ]
+      ],
+      "temp_source": {
+        "temp_name": "Auto EMA GPU Temp 8s",
+        "device_uid": "19e098e312e1b1b39163a343ea22b6ea17f18ec1a803ffe0ce44f5bacd6076ee"
+      },
+      "temp_min": 0.0,
+      "temp_max": 100.0
+    },
+    {
+      "uid": "5756803d-7771-467a-9e2e-60f5033d77b7",
+      "name": "CPU",
+      "function_uid": "83574e84-059d-48dc-854b-0f18c18c642c",
+      "p_type": "Graph",
+      "speed_profile": [
+        [
+          0.0,
+          25
+        ],
+        [
+          55.0,
+          25
+        ],
+        [
+          65.0,
+          30
+        ],
+        [
+          72.0,
+          40
+        ],
+        [
+          78.0,
+          55
+        ],
+        [
+          84.0,
+          75
+        ],
+        [
+          89.0,
+          100
+        ],
+        [
+          100.0,
+          100
+        ]
+      ],
+      "temp_source": {
+        "temp_name": "Auto EMA temp1 8s",
+        "device_uid": "19e098e312e1b1b39163a343ea22b6ea17f18ec1a803ffe0ce44f5bacd6076ee"
+      },
+      "temp_min": 0.0,
+      "temp_max": 100.0
+    },
+    {
+      "uid": "1dfd623d-6e10-4457-8a40-7d766dcf2ee9",
+      "name": "Pumpe",
+      "function_uid": "0",
+      "p_type": "Fixed",
+      "speed_fixed": 80
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "modes": [
+    {
+      "uid": "67d7580a-5998-46fe-97b5-6f8a56c29bc7",
+      "name": "Normal",
+      "device_settings": [
+        [
+          "b8000a6bd61b2f9a2fc689f174e91e9e14335a7ad2850843a88140ed799b50fe",
+          [
+            {
+              "channel_name": "fan1",
+              "profile_uid": "8a11e450-a2e0-4957-a11d-2a5d63780dd9"
+            },
+            {
+              "channel_name": "fan2",
+              "profile_uid": "8a11e450-a2e0-4957-a11d-2a5d63780dd9"
+            }
+          ]
+        ],
+        [
+          "00a4da18625f56275c89e2fcd25a83c08c5ad3326452fa7e252fcc8a89c92493",
+          [
+            {
+              "channel_name": "fan6",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            },
+            {
+              "channel_name": "fan2",
+              "profile_uid": "5756803d-7771-467a-9e2e-60f5033d77b7"
+            },
+            {
+              "channel_name": "fan7",
+              "profile_uid": "1dfd623d-6e10-4457-8a40-7d766dcf2ee9"
+            },
+            {
+              "channel_name": "fan5",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            },
+            {
+              "channel_name": "fan3",
+              "profile_uid": "3e723d0f-b932-4b02-9db6-b1124707ae87"
+            },
+            {
+              "channel_name": "fan4",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            },
+            {
+              "channel_name": "fan1",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            }
+          ]
+        ],
+        [
+          "f226946857a3141b80fefa0bae8de91cdba1c6eedf91d96ea7bef76ce88b4e90",
+          []
+        ]
+      ]
+    },
+    {
+      "uid": "32e1fd52-0001-40a2-bd2a-a00d44642935",
+      "name": "Aus",
+      "device_settings": [
+        [
+          "b8000a6bd61b2f9a2fc689f174e91e9e14335a7ad2850843a88140ed799b50fe",
+          [
+            {
+              "channel_name": "fan1",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            },
+            {
+              "channel_name": "fan2",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            }
+          ]
+        ],
+        [
+          "00a4da18625f56275c89e2fcd25a83c08c5ad3326452fa7e252fcc8a89c92493",
+          [
+            {
+              "channel_name": "fan6",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            },
+            {
+              "channel_name": "fan5",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            },
+            {
+              "channel_name": "fan2",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            },
+            {
+              "channel_name": "fan1",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            },
+            {
+              "channel_name": "fan3",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            },
+            {
+              "channel_name": "fan7",
+              "profile_uid": "1dfd623d-6e10-4457-8a40-7d766dcf2ee9"
+            },
+            {
+              "channel_name": "fan4",
+              "profile_uid": "337a7b99-0fc2-4adf-8ce2-242e7a2bce95"
+            }
+          ]
+        ],
+        [
+          "f226946857a3141b80fefa0bae8de91cdba1c6eedf91d96ea7bef76ce88b4e90",
+          []
+        ]
+      ]
+    }
+  ]
+}

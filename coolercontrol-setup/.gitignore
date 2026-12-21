@@ -1,0 +1,5 @@
+settings/etc/.passwd
+settings/etc/.tokens
+settings/etc/coolercontrol.key
+settings/etc/coolercontrol.crt
+settings/etc/plugins/

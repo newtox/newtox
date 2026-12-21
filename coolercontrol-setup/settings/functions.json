@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "uid": "0",
+      "name": "Default Function",
+      "duty_minimum": 1,
+      "duty_maximum": 100,
+      "step_size_min_decreasing": 0,
+      "step_size_max_decreasing": 0,
+      "threshold_hopping": true,
+      "bypass_min_at_extremes": false,
+      "f_type": "Identity"
+    },
+    {
+      "uid": "83574e84-059d-48dc-854b-0f18c18c642c",
+      "name": "Auto Fan (Silent)",
+      "duty_minimum": 2,
+      "duty_maximum": 100,
+      "step_size_min_decreasing": 2,
+      "step_size_max_decreasing": 100,
+      "threshold_hopping": true,
+      "bypass_min_at_extremes": false,
+      "f_type": "Identity"
+    }
+  ]
+}
